@@ -1,0 +1,42 @@
+name: Self-test
+
+on:
+  push:
+    paths:
+      - "glossary_lint.py"
+      - "tests/**"
+      - ".github/workflows/selftest.yml"
+  pull_request:
+    paths:
+      - "glossary_lint.py"
+      - "tests/**"
+      - ".github/workflows/selftest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Source glossary validates
+        run: python glossary_lint.py --source tests/fixtures/source/CONTEXT.md --validate-source-only
+
+      - name: Conformant sub-context passes
+        run: python glossary_lint.py --source tests/fixtures/source/CONTEXT.md --context tests/fixtures/good/CONTEXT.md
+
+      - name: Drifting sub-context fails (expect exit 1)
+        run: |
+          code=0
+          python glossary_lint.py --source tests/fixtures/source/CONTEXT.md --context tests/fixtures/bad/CONTEXT.md || code=$?
+          if [ "$code" -ne 1 ]; then
+            echo "::error::Expected exit 1 (violation), got $code."
+            exit 1
+          fi
+          echo "Drifting fixture failed as expected (exit 1)."

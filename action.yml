@@ -1,0 +1,54 @@
+name: "Domain language check"
+description: >-
+  Check a repository's domain language (CONTEXT.md sub-contexts) against the
+  AIBoxTPS/docs source of truth. Fails on _Avoid_ superset violations.
+author: "AIBoxTPS"
+branding:
+  icon: "book-open"
+  color: "purple"
+
+inputs:
+  docs-token:
+    description: >-
+      Token with Contents:Read on the source-of-truth repo (the private
+      AIBoxTPS/docs). Used only to check out the glossary at run time.
+    required: true
+  source-repo:
+    description: "owner/repo holding the source-of-truth CONTEXT.md."
+    required: false
+    default: "AIBoxTPS/docs"
+  source-ref:
+    description: "Git ref of the source repo to check against."
+    required: false
+    default: "main"
+  source-path:
+    description: "Path to the source glossary within source-repo."
+    required: false
+    default: "CONTEXT.md"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Check out the source of truth
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ inputs.source-repo }}
+        ref: ${{ inputs.source-ref }}
+        path: .domain-language-source
+        token: ${{ inputs.docs-token }}
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.x"
+
+    - name: Run the domain-language gate
+      shell: bash
+      run: |
+        python "$GITHUB_ACTION_PATH/glossary_lint.py" \
+          --source "$GITHUB_WORKSPACE/.domain-language-source/${{ inputs.source-path }}" \
+          --repo "$GITHUB_WORKSPACE" \
+          --exclude "$GITHUB_WORKSPACE/.domain-language-source" \
+          --format github \
+          --fail-on superset \
+          --summary "$GITHUB_STEP_SUMMARY"
