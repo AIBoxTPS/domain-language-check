@@ -30,7 +30,7 @@ runs:
   using: "composite"
   steps:
     - name: Check out the source of truth
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         repository: ${{ inputs.source-repo }}
         ref: ${{ inputs.source-ref }}
@@ -38,7 +38,7 @@ runs:
         token: ${{ inputs.docs-token }}
 
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: "3.x"
 

@@ -37,7 +37,7 @@ jobs:
   domain-language-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: AIBoxTPS/domain-language-check@v1
         with:
           docs-token: ${{ secrets.DOCS_GLOSSARY_TOKEN }}
