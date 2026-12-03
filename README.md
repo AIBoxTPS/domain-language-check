@@ -86,6 +86,10 @@ python glossary_lint.py --source /path/to/docs/CONTEXT.md --repo /path/to/consum
 python glossary_lint.py --source CONTEXT.md --validate-source-only
 ```
 
+Avoided phrases compare case-insensitively, ignoring a leading article (`the
+control plane` matches `control plane`) and trailing line-break markup (`<br/>`,
+`<br>`, `<br />`, a trailing `\`).
+
 Zero dependencies (Python 3.8+ stdlib). Exit codes: `0` clean · `1` superset
 violation(s) · `2` config error. `tests/` holds pass/fail fixtures exercised by
 the self-test workflow.
