@@ -34,12 +34,20 @@ from typing import Dict, List, Optional, Set
 # colon:  **AI Box**:   or   **CCC** (Customer-Config-Controller):
 TERM_RE = re.compile(r"^\*\*(?P<name>[^*]+?)\*\*(?:\s*\([^)]*\))?\s*:")
 AVOID_RE = re.compile(r"^_Avoid_:\s*(?P<items>.+?)\s*$")
-LEADING_ARTICLE_RE = re.compile(r"^(the|a|an)\s+")
+LEADING_ARTICLE_RE = re.compile(r"^(the|a|an)\s+", re.IGNORECASE)
+# Markdown line-break markup at the end of an ``_Avoid_`` line (``<br/>``, ``<br>``,
+# ``<br />``, a trailing backslash) is layout, not part of the last avoided phrase.
+TRAILING_BREAK_RE = re.compile(r"(?:\s*(?:<br\s*/?>|\\))+\s*$", re.IGNORECASE)
 
 
 def normalize_phrase(phrase: str) -> str:
-    """Fold an avoided phrase to a comparable key: lowercase, de-articled, unpunctuated."""
-    p = re.sub(r"\s+", " ", phrase.strip().lower()).strip(" .,;:")
+    """Fold an avoided phrase to a comparable key: lowercase, de-articled, unpunctuated.
+
+    A leading article never matters ("the control plane" == "control plane"), and
+    nor does trailing line-break markup ("deployment scripts <br/>").
+    """
+    p = TRAILING_BREAK_RE.sub("", phrase)
+    p = re.sub(r"\s+", " ", p.strip().lower()).strip(" .,;:")
     return LEADING_ARTICLE_RE.sub("", p, count=1)
 
 
@@ -70,7 +78,8 @@ def parse_glossary(text: str) -> "Dict[str, Term]":
             continue
         a = AVOID_RE.match(line)
         if a and current is not None:
-            items = [x.strip() for x in a.group("items").split(",") if x.strip()]
+            raw = TRAILING_BREAK_RE.sub("", a.group("items"))
+            items = [x.strip() for x in raw.split(",") if x.strip()]
             current.avoid_raw.extend(items)
             current.avoid_norm.update(normalize_phrase(x) for x in items)
             current.avoid_line = lineno
